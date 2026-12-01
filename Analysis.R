@@ -62,3 +62,24 @@ lines(curve_x, curve_y, col = "#A85218", lwd = 2)
 legend("topright", "Fitted normal curve", col = "#A85218",
        lty = 1, lwd = 2, bty = "n")
 invisible(dev.off())
+
+# Summarise the prices and test the mean within-date difference.
+summary_table <- data.frame(
+  series = c("Corn", "Oat", "Corn minus oat"),
+  mean = c(mean(paired$corn_close), mean(paired$oat_close), mean(paired$gap)),
+  sd = c(sd(paired$corn_close), sd(paired$oat_close), gap_sd),
+  minimum = c(min(paired$corn_close), min(paired$oat_close), min(paired$gap)),
+  maximum = c(max(paired$corn_close), max(paired$oat_close), max(paired$gap))
+)
+print(summary_table, row.names = FALSE)
+cat("Days with a positive gap:", sum(paired$gap > 0), "\n")
+
+# Consecutive-gap correlation is descriptive, not a second hypothesis test.
+lag_one <- cor(head(paired$gap, -1), tail(paired$gap, -1))
+cat("Correlation between consecutive price gaps:", round(lag_one, 4), "\n")
+
+result <- t.test(
+  paired$corn_close, paired$oat_close, paired = TRUE,
+  alternative = "two.sided", conf.level = 0.95
+)
+print(result)
