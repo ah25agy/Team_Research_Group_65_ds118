@@ -1,10 +1,33 @@
 # Group 65, dataset ds118. Run from the repository root.
-grains <- read.csv("all_grains_data.csv", stringsAsFactors = FALSE)
-stopifnot(all(c("date", "commodity", "close") %in% names(grains)))
-stopifnot(is.numeric(grains$close))
+input_file <- "all_grains_data.csv"
+if (!file.exists(input_file)) {
+  stop("Missing all_grains_data.csv. Run Analysis.R from the repository root.",
+       call. = FALSE)
+}
 
-grains$date <- as.Date(grains$date, format = "%Y-%m-%d")
-stopifnot(!anyNA(grains$date), !anyNA(grains$commodity))
+grains <- read.csv(input_file, stringsAsFactors = FALSE)
+missing_columns <- setdiff(c("date", "commodity", "close"), names(grains))
+if (length(missing_columns) > 0) {
+  stop("Missing required CSV columns: ", paste(missing_columns, collapse = ", "),
+       call. = FALSE)
+}
+if (!is.numeric(grains$close)) {
+  stop("The CSV close column must contain numeric prices.", call. = FALSE)
+}
+
+parsed_dates <- as.Date(grains$date, format = "%Y-%m-%d")
+invalid_dates <- is.na(parsed_dates) | format(parsed_dates, "%Y-%m-%d") != grains$date
+if (any(invalid_dates)) {
+  stop("Expected a YYYY-MM-DD date at CSV data row ", which(invalid_dates)[1], ".",
+       call. = FALSE)
+}
+grains$date <- parsed_dates
+
+missing_commodity <- is.na(grains$commodity) | trimws(grains$commodity) == ""
+if (any(missing_commodity)) {
+  stop("Missing commodity at CSV data row ", which(missing_commodity)[1], ".",
+       call. = FALSE)
+}
 
 prices <- subset(
   grains,
@@ -12,8 +35,22 @@ prices <- subset(
     commodity %in% c("Corn", "Oat"),
   select = c(date, commodity, close)
 )
-stopifnot(nrow(prices) > 0, all(is.finite(prices$close)))
-stopifnot(anyDuplicated(prices[c("date", "commodity")]) == 0)
+missing_commodities <- setdiff(c("Corn", "Oat"), prices$commodity)
+if (length(missing_commodities) > 0) {
+  stop("No 2023 rows for: ", paste(missing_commodities, collapse = ", "), ".",
+       call. = FALSE)
+}
+invalid_close <- which(!is.finite(prices$close))
+if (length(invalid_close) > 0) {
+  i <- invalid_close[1]
+  stop("Missing or non-finite closing price for ", prices$commodity[i],
+       " on ", format(prices$date[i]), ".", call. = FALSE)
+}
+duplicate <- anyDuplicated(prices[c("date", "commodity")])
+if (duplicate > 0) {
+  stop("Duplicate closing prices for ", prices$commodity[duplicate],
+       " on ", format(prices$date[duplicate]), ".", call. = FALSE)
+}
 
 corn <- subset(prices, commodity == "Corn", select = c(date, close))
 oats <- subset(prices, commodity == "Oat", select = c(date, close))
@@ -22,8 +59,24 @@ names(oats)[2] <- "oat_close"
 
 # A full join exposes any dates that lack one commodity.
 paired <- merge(corn, oats, by = "date", all = TRUE)
-stopifnot(nrow(paired) >= 2, !anyNA(paired))
+unmatched <- which(is.na(paired$corn_close) | is.na(paired$oat_close))
+if (length(unmatched) > 0) {
+  i <- unmatched[1]
+  missing_crop <- if (is.na(paired$corn_close[i])) "Corn" else "Oat"
+  stop("Found ", length(unmatched), " unmatched 2023 trading date(s). ",
+       "First missing price: ", missing_crop, " on ", format(paired$date[i]), ".",
+       call. = FALSE)
+}
+if (nrow(paired) < 3) {
+  stop("At least three matched dates are required to compare consecutive gaps.",
+       call. = FALSE)
+}
+
 paired$gap <- paired$corn_close - paired$oat_close
+gap_sd <- sd(paired$gap)
+if (!is.finite(gap_sd) || gap_sd == 0) {
+  stop("The price gaps must have finite, non-zero variation.", call. = FALSE)
+}
 
 print(table(prices$commodity))
 cat("Matched trading dates:", nrow(paired), "\n")
@@ -45,8 +98,6 @@ invisible(dev.off())
 
 # Assess the shape of the paired differences against a normal curve.
 gap_hist <- hist(paired$gap, breaks = "Sturges", plot = FALSE)
-gap_sd <- sd(paired$gap)
-stopifnot(gap_sd > 0)
 curve_x <- seq(min(gap_hist$breaks), max(gap_hist$breaks), length.out = 200)
 curve_y <- dnorm(curve_x, mean = mean(paired$gap), sd = gap_sd)
 
