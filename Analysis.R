@@ -129,8 +129,14 @@ print(summary_table, row.names = FALSE)
 cat("Days with a positive gap:", sum(paired$gap > 0), "\n")
 
 # Consecutive-gap correlation is descriptive, not a second hypothesis test.
-lag_one <- cor(head(paired$gap, -1), tail(paired$gap, -1))
-cat("Correlation between consecutive price gaps:", round(lag_one, 4), "\n")
+earlier_gaps <- head(paired$gap, -1)
+later_gaps <- tail(paired$gap, -1)
+if (sd(earlier_gaps) == 0 || sd(later_gaps) == 0) {
+  cat("Correlation between consecutive price gaps: undefined (a lagged series is constant)\n")
+} else {
+  lag_one <- cor(earlier_gaps, later_gaps)
+  cat("Correlation between consecutive price gaps:", round(lag_one, 4), "\n")
+}
 
 result <- t.test(
   paired$corn_close, paired$oat_close, paired = TRUE,
