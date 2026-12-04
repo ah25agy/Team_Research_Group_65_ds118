@@ -5,10 +5,18 @@ if (!file.exists(input_file)) {
        call. = FALSE)
 }
 
-grains <- read.csv(input_file, stringsAsFactors = FALSE)
-missing_columns <- setdiff(c("date", "commodity", "close"), names(grains))
+grains <- read.csv(input_file, stringsAsFactors = FALSE, check.names = FALSE)
+required_columns <- c("date", "commodity", "close")
+missing_columns <- setdiff(required_columns, names(grains))
 if (length(missing_columns) > 0) {
   stop("Missing required CSV columns: ", paste(missing_columns, collapse = ", "),
+       call. = FALSE)
+}
+duplicate_columns <- required_columns[vapply(required_columns, function(column) {
+  sum(names(grains) == column) > 1
+}, logical(1))]
+if (length(duplicate_columns) > 0) {
+  stop("Duplicate required CSV columns: ", paste(duplicate_columns, collapse = ", "),
        call. = FALSE)
 }
 if (!is.numeric(grains$close)) {
