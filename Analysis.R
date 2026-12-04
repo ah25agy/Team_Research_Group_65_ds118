@@ -96,6 +96,18 @@ legend("topright", c("Corn", "Oat"), col = c("#245887", "#A85218"),
        lty = c(1, 2), lwd = 2, bty = "n")
 invisible(dev.off())
 
+# Show how the paired price gap changes over time.
+pdf("price-gap-over-time.pdf", width = 7, height = 4.2, family = "Courier")
+par(mar = c(4.5, 4.7, 3, 1))
+plot(
+  paired$date, paired$gap, type = "l", lwd = 2, col = "#245887",
+  ylim = range(0, paired$gap),
+  main = "Daily corn minus oat price gap in 2023",
+  xlab = "Trading date", ylab = "Closing price gap (US cents per bushel)"
+)
+abline(h = 0, col = "#4B5563", lty = 2, lwd = 2)
+invisible(dev.off())
+
 # Assess the shape of the paired differences against a normal curve.
 gap_hist <- hist(paired$gap, breaks = "Sturges", plot = FALSE)
 curve_x <- seq(min(gap_hist$breaks), max(gap_hist$breaks), length.out = 200)

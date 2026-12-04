@@ -4,7 +4,7 @@
 
 Open `Team_Research_Group_65_ds118.Rproj` in RStudio and run `Analysis.R`, or run `Rscript Analysis.R` from the repository root. The script uses base R and expects `all_grains_data.csv` in that directory; no additional packages are needed.
 
-The script checks the input, matches 2023 corn and oat closing prices by trading date, and prints descriptive statistics, the consecutive-gap correlation and a paired t-test. It also creates `closing-prices.pdf` and `price-gap-histogram.pdf` in the working directory.
+The script checks the input, matches 2023 corn and oat closing prices by trading date, and prints descriptive statistics, the consecutive-gap correlation and a paired t-test. It also creates `closing-prices.pdf`, `price-gap-over-time.pdf` and `price-gap-histogram.pdf` in the working directory.
 
 ## Interpreting the test
 
