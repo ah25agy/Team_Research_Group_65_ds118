@@ -158,6 +158,10 @@ if (sd(earlier_gaps) == 0 || sd(later_gaps) == 0) {
   cat("Correlation between consecutive price gaps:", round(lag_one, 4), "\n")
 }
 
+cat("Paired t-test: the usual confidence interval and p-value assume independent daily gaps.\n",
+    "Serial dependence may make these results unreliable; interpret them cautiously.\n",
+    sep = "")
+
 result <- t.test(
   paired$corn_close, paired$oat_close, paired = TRUE,
   alternative = "two.sided", conf.level = 0.95
