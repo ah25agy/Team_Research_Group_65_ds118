@@ -75,6 +75,16 @@ if (length(unmatched) > 0) {
        "First missing price: ", missing_crop, " on ", format(paired$date[i]), ".",
        call. = FALSE)
 }
+# Average the matched daily prices within each calendar month. Each month
+# contributes one pair to the analysis, irrespective of its trading-day count.
+cat("Matched daily trading dates used:", nrow(paired), "\n")
+paired$month <- as.Date(format(paired$date, "%Y-%m-01"))
+paired <- aggregate(cbind(corn_close, oat_close) ~ month, data = paired, FUN = mean)
+expected_months <- seq(as.Date("2023-01-01"), as.Date("2023-12-01"), by = "month")
+if (length(setdiff(expected_months, paired$month)) > 0) {
+  stop("The analysis requires matched observations in every month of 2023.", call. = FALSE)
+}
+names(paired)[names(paired) == "month"] <- "date"
 if (nrow(paired) < 3) {
   stop("At least three matched dates are required to compare consecutive gaps.",
        call. = FALSE)
@@ -87,8 +97,8 @@ if (!is.finite(gap_sd) || gap_sd == 0) {
 }
 
 print(table(prices$commodity))
-cat("Matched trading dates:", nrow(paired), "\n")
-cat("Date range:", format(range(paired$date)), "\n")
+cat("Matched monthly averages:", nrow(paired), "\n")
+cat("Months covered:", format(range(paired$date)), "\n")
 
 # Plot both closing-price series on the same scale.
 pdf("closing-prices.pdf", width = 7, height = 4.2, family = "Courier")
@@ -96,8 +106,8 @@ par(mar = c(4.5, 4.7, 3, 1))
 plot(
   paired$date, paired$corn_close, type = "l", lwd = 2, col = "#245887",
   ylim = range(paired$corn_close, paired$oat_close),
-  main = "Corn and oat futures closing prices in 2023",
-  xlab = "Trading date", ylab = "Closing price (US cents per bushel)"
+  main = "Monthly average corn and oat closing prices in 2023",
+  xlab = "Month", ylab = "Average closing price (US cents per bushel)"
 )
 lines(paired$date, paired$oat_close, lwd = 2, col = "#A85218", lty = 2)
 legend("topright", c("Corn", "Oat"), col = c("#245887", "#A85218"),
@@ -110,8 +120,8 @@ par(mar = c(4.5, 4.7, 3, 1))
 plot(
   paired$date, paired$gap, type = "l", lwd = 2, col = "#245887",
   ylim = range(0, paired$gap),
-  main = "Daily corn minus oat price gap in 2023",
-  xlab = "Trading date", ylab = "Closing price gap (US cents per bushel)"
+  main = "Monthly corn minus oat price gap in 2023",
+  xlab = "Month", ylab = "Average price gap (US cents per bushel)"
 )
 abline(h = 0, col = "#4B5563", lty = 2, lwd = 2)
 invisible(dev.off())
@@ -126,7 +136,7 @@ par(mar = c(4.5, 4.7, 3, 1))
 plot(
   gap_hist, freq = FALSE, col = "#C4D9EA", border = "white",
   ylim = c(0, max(gap_hist$density, curve_y) * 1.2),
-  main = "Distribution of daily corn minus oat price gaps",
+  main = "Distribution of monthly corn minus oat price gaps",
   xlim = range(0, gap_hist$breaks), xaxt = "n",
   xlab = "Closing price gap (US cents per bushel)", ylab = "Density"
 )
@@ -137,7 +147,7 @@ legend("topright", c("Fitted normal curve", "No price difference"),
        col = c("#A85218", "#4B5563"), lty = c(1, 2), lwd = 2, bty = "n")
 invisible(dev.off())
 
-# Summarise the prices and test the mean within-date difference.
+# Summarise the prices and test the mean within-month difference.
 summary_table <- data.frame(
   series = c("Corn", "Oat", "Corn minus oat"),
   mean = c(mean(paired$corn_close), mean(paired$oat_close), mean(paired$gap)),
@@ -146,20 +156,20 @@ summary_table <- data.frame(
   maximum = c(max(paired$corn_close), max(paired$oat_close), max(paired$gap))
 )
 print(summary_table, row.names = FALSE)
-cat("Days with a positive gap:", sum(paired$gap > 0), "\n")
+cat("Months with a positive gap:", sum(paired$gap > 0), "\n")
 
 # Consecutive-gap correlation is descriptive, not a second hypothesis test.
 earlier_gaps <- head(paired$gap, -1)
 later_gaps <- tail(paired$gap, -1)
 if (sd(earlier_gaps) == 0 || sd(later_gaps) == 0) {
-  cat("Correlation between consecutive price gaps: undefined (a lagged series is constant)\n")
+  cat("Correlation between consecutive monthly price gaps: undefined (a lagged series is constant)\n")
 } else {
   lag_one <- cor(earlier_gaps, later_gaps)
-  cat("Correlation between consecutive price gaps:", round(lag_one, 4), "\n")
+  cat("Correlation between consecutive monthly price gaps:", round(lag_one, 4), "\n")
 }
 
-cat("Paired t-test: the usual confidence interval and p-value assume independent daily gaps.\n",
-    "Serial dependence may make these results unreliable; interpret them cautiously.\n",
+cat("Paired t-test: the usual confidence interval and p-value assume independent monthly gaps.\n",
+    "Monthly averaging does not remove serial dependence. With 12 months, check the\nnormality of monthly differences and interpret the interval and p-value cautiously.\n",
     sep = "")
 
 result <- t.test(
@@ -167,3 +177,4 @@ result <- t.test(
   alternative = "two.sided", conf.level = 0.95
 )
 print(result)
+
