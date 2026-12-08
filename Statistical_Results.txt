@@ -1,0 +1,10 @@
+  Commodity Count    Mean  Median       SD Minimum Maximum
+1      Corn   250 563.707 564.125 83.59227  449.75  685.25
+2       Oat   250 381.516 374.875 41.96289  291.50  491.00
+
+	Wilcoxon signed rank test with continuity correction
+
+data:  paired$close_corn and paired$close_oat
+V = 31263, p-value < 2.2e-16
+alternative hypothesis: true location shift is not equal to 0
+

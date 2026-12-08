@@ -1,7 +1,7 @@
 local({
   
-  setwd("C:/Users/DELL/Desktop")
-  
+ 
+  setwd("C:/Team_Research_Group_65_ds118")
   data <- read.csv("all_grains_data.csv")
   
   print(head(data))
@@ -63,39 +63,78 @@ local({
   
   print(statistics)
   
+  # ==============================
+  # VISUALISATION SECTION
+  # ==============================
+  
+  # Box plot
   par(mfrow = c(1, 1))
   
   boxplot(
     list(Corn = paired$close_corn,
          Oat = paired$close_oat),
-    col = c("lightblue", "lightgreen"),
-    main = "Daily Closing Prices in 2023",
+    col = c("skyblue", "lightgreen"),
+    main = "Comparison of Daily Closing Prices in 2023",
     xlab = "Commodity",
-    ylab = "US cents per bushel"
+    ylab = "Closing Price (US cents per bushel)"
   )
   
+  # Display mean prices
   means <- c(mean(paired$close_corn),
              mean(paired$close_oat))
   
-  points(1:2, means, pch = 23,
-         bg = "white", cex = 1.5)
+  points(1:2, means,
+         pch = 23,
+         bg = "white",
+         cex = 1.5)
   
   legend(
     "topright",
-    legend = "Mean",
-    pch = 23,
-    pt.bg = "white"
+    legend = c("Mean", "Median"),
+    pch = c(23, NA),
+    lty = c(NA, 1),
+    pt.bg = "white",
+    bty = "n"
   )
+  
+  
+  # ==============================
+  # CORN AND OAT HISTOGRAMS
+  # ==============================
   
   par(mfrow = c(1, 2))
   
+  # Common price intervals
+  common_breaks <- pretty(
+    range(c(paired$close_corn, paired$close_oat)),
+    n = 15
+  )
+  
+  # Common density scale
+  corn_hist <- hist(paired$close_corn,
+                    breaks = common_breaks,
+                    plot = FALSE)
+  
+  oat_hist <- hist(paired$close_oat,
+                   breaks = common_breaks,
+                   plot = FALSE)
+  
+  common_ylim <- c(0, max(corn_hist$density,
+                          oat_hist$density,
+                          dnorm(0, 0, sd(paired$close_corn)),
+                          dnorm(0, 0, sd(paired$close_oat))) * 1.15)
+  
+  # Corn histogram
   hist(
     paired$close_corn,
     probability = TRUE,
-    breaks = 10,
-    col = "lightblue",
+    breaks = common_breaks,
+    col = "skyblue",
+    border = "white",
     main = "Corn Closing Prices",
-    xlab = "Closing Price (cents)"
+    xlab = "Closing Price (US cents)",
+    xlim = range(common_breaks),
+    ylim = common_ylim
   )
   
   curve(
@@ -113,13 +152,26 @@ local({
     lwd = 2
   )
   
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean"),
+    col = c("blue", "red"),
+    lty = c(1, 2),
+    bty = "n",
+    cex = 0.8
+  )
+  
+  # Oat histogram
   hist(
     paired$close_oat,
     probability = TRUE,
-    breaks = 10,
+    breaks = common_breaks,
     col = "lightgreen",
+    border = "white",
     main = "Oat Closing Prices",
-    xlab = "Closing Price (cents)"
+    xlab = "Closing Price (US cents)",
+    xlim = range(common_breaks),
+    ylim = common_ylim
   )
   
   curve(
@@ -137,15 +189,31 @@ local({
     lwd = 2
   )
   
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean"),
+    col = c("blue", "red"),
+    lty = c(1, 2),
+    bty = "n",
+    cex = 0.8
+  )
+  
+  
+  # ==============================
+  # PAIRED DIFFERENCE HISTOGRAM
+  # ==============================
+  
   par(mfrow = c(1, 1))
   
   hist(
     paired$difference,
     probability = TRUE,
-    breaks = 10,
-    col = "lightblue",
+    breaks = 15,
+    col = "skyblue",
+    border = "white",
     main = "Paired Daily Price Differences",
-    xlab = "Corn minus Oat (cents per bushel)"
+    xlab = "Corn minus Oat (US cents per bushel)",
+    xlim = range(c(0, paired$difference))
   )
   
   curve(
@@ -156,12 +224,232 @@ local({
     lwd = 2
   )
   
+  # Mean difference
   abline(
     v = mean(paired$difference),
     col = "red",
     lty = 2,
     lwd = 2
   )
+  
+  # Median difference
+  abline(
+    v = median(paired$difference),
+    col = "darkgreen",
+    lty = 3,
+    lwd = 2
+  )
+  
+  # Equal price reference
+  abline(
+    v = 0,
+    col = "black",
+    lty = 2,
+    lwd = 2
+  )
+  
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean", "Median", "Equal prices"),
+    col = c("blue", "red", "darkgreen", "black"),
+    lty = c(1, 2, 3, 2),
+    bty = "n"
+  )
+  
+  # END OF VISUALISATION SECTION# ==============================
+  # VISUALISATION SECTION
+  # ==============================
+  
+  # Box plot
+  par(mfrow = c(1, 1))
+  
+  boxplot(
+    list(Corn = paired$close_corn,
+         Oat = paired$close_oat),
+    col = c("skyblue", "lightgreen"),
+    main = "Comparison of Daily Closing Prices in 2023",
+    xlab = "Commodity",
+    ylab = "Closing Price (US cents per bushel)"
+  )
+  
+  # Display mean prices
+  means <- c(mean(paired$close_corn),
+             mean(paired$close_oat))
+  
+  points(1:2, means,
+         pch = 23,
+         bg = "white",
+         cex = 1.5)
+  
+  legend(
+    "topright",
+    legend = c("Mean", "Median"),
+    pch = c(23, NA),
+    lty = c(NA, 1),
+    pt.bg = "white",
+    bty = "n"
+  )
+  
+  
+  # ==============================
+  # CORN AND OAT HISTOGRAMS
+  # ==============================
+  
+  par(mfrow = c(1, 2))
+  
+  # Common price intervals
+  common_breaks <- pretty(
+    range(c(paired$close_corn, paired$close_oat)),
+    n = 15
+  )
+  
+  # Common density scale
+  corn_hist <- hist(paired$close_corn,
+                    breaks = common_breaks,
+                    plot = FALSE)
+  
+  oat_hist <- hist(paired$close_oat,
+                   breaks = common_breaks,
+                   plot = FALSE)
+  
+  common_ylim <- c(0, max(corn_hist$density,
+                          oat_hist$density,
+                          dnorm(0, 0, sd(paired$close_corn)),
+                          dnorm(0, 0, sd(paired$close_oat))) * 1.15)
+  
+  # Corn histogram
+  hist(
+    paired$close_corn,
+    probability = TRUE,
+    breaks = common_breaks,
+    col = "skyblue",
+    border = "white",
+    main = "Corn Closing Prices",
+    xlab = "Closing Price (US cents)",
+    xlim = range(common_breaks),
+    ylim = common_ylim
+  )
+  
+  curve(
+    dnorm(x, mean(paired$close_corn),
+          sd(paired$close_corn)),
+    add = TRUE,
+    col = "blue",
+    lwd = 2
+  )
+  
+  abline(
+    v = mean(paired$close_corn),
+    col = "red",
+    lty = 2,
+    lwd = 2
+  )
+  
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean"),
+    col = c("blue", "red"),
+    lty = c(1, 2),
+    bty = "n",
+    cex = 0.8
+  )
+  
+  # Oat histogram
+  hist(
+    paired$close_oat,
+    probability = TRUE,
+    breaks = common_breaks,
+    col = "lightgreen",
+    border = "white",
+    main = "Oat Closing Prices",
+    xlab = "Closing Price (US cents)",
+    xlim = range(common_breaks),
+    ylim = common_ylim
+  )
+  
+  curve(
+    dnorm(x, mean(paired$close_oat),
+          sd(paired$close_oat)),
+    add = TRUE,
+    col = "blue",
+    lwd = 2
+  )
+  
+  abline(
+    v = mean(paired$close_oat),
+    col = "red",
+    lty = 2,
+    lwd = 2
+  )
+  
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean"),
+    col = c("blue", "red"),
+    lty = c(1, 2),
+    bty = "n",
+    cex = 0.8
+  )
+  
+  
+  # ==============================
+  # PAIRED DIFFERENCE HISTOGRAM
+  # ==============================
+  
+  par(mfrow = c(1, 1))
+  
+  hist(
+    paired$difference,
+    probability = TRUE,
+    breaks = 15,
+    col = "skyblue",
+    border = "white",
+    main = "Paired Daily Price Differences",
+    xlab = "Corn minus Oat (US cents per bushel)",
+    xlim = range(c(0, paired$difference))
+  )
+  
+  curve(
+    dnorm(x, mean(paired$difference),
+          sd(paired$difference)),
+    add = TRUE,
+    col = "blue",
+    lwd = 2
+  )
+  
+  # Mean difference
+  abline(
+    v = mean(paired$difference),
+    col = "red",
+    lty = 2,
+    lwd = 2
+  )
+  
+  # Median difference
+  abline(
+    v = median(paired$difference),
+    col = "darkgreen",
+    lty = 3,
+    lwd = 2
+  )
+  
+  # Equal price reference
+  abline(
+    v = 0,
+    col = "black",
+    lty = 2,
+    lwd = 2
+  )
+  
+  legend(
+    "topright",
+    legend = c("Normal curve", "Mean", "Median", "Equal prices"),
+    col = c("blue", "red", "darkgreen", "black"),
+    lty = c(1, 2, 3, 2),
+    bty = "n"
+  )
+  
+  # END OF VISUALISATION SECTION
   
   wilcox_result <- wilcox.test(
     paired$close_corn,
@@ -220,3 +508,4 @@ local({
   print(getwd())
   
 })
+
